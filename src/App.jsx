@@ -5,6 +5,7 @@ import main1 from './assets/main1.mp4'
 import aboutResumeBackground from './assets/main1_loop.mp4'
 import P3Menu from './P3Menu'
 import PageTransition from './PageTransition'
+import LoadingScreen from './LoadingScreen'
 import './App.css'
 
 const pageLoaders = {
@@ -128,18 +129,33 @@ async function waitForRouteBackground(container) {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 }
 
-function MenuScreen() {
+function MenuScreen({ initialLoading, menuReady }) {
   const navigate = useNavigate()
+  const [skipReveal] = useState(initialLoading)
+  const videoRef = useRef(null)
 
   useEffect(() => {
     Object.keys(pageLoaders).forEach(prefetchPage)
   }, [])
 
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    if (!menuReady) {
+      video.pause()
+      video.currentTime = 0
+    } else {
+      video.currentTime = 0
+      video.play().catch(() => {})
+    }
+  }, [menuReady])
+
   return (
     <div id="menu-screen" className="p3-menu-screen">
       <video
+        ref={videoRef}
         src={mainMenuVideo}
-        autoPlay
+        autoPlay={menuReady}
         loop
         muted
         playsInline
@@ -155,18 +171,23 @@ function MenuScreen() {
           pointerEvents: "none",
         }}
       />
-      <P3Menu onPrefetch={prefetchPage} onNavigate={(page) => {
-        if (page === 'github') {
-          window.open('https://github.com/dhruuvv-git', '_blank', 'noopener,noreferrer')
-        } else {
-          navigate(`/${page}`)
-        }
-      }} />
+      <P3Menu
+        skipReveal={skipReveal}
+        ready={menuReady}
+        onPrefetch={prefetchPage}
+        onNavigate={(page) => {
+          if (page === 'github') {
+            window.open('https://github.com/dhruuvv-git', '_blank', 'noopener,noreferrer')
+          } else {
+            navigate(`/${page}`)
+          }
+        }}
+      />
     </div>
   )
 }
 
-function AnimatedRoutes() {
+function AnimatedRoutes({ initialLoading, menuReady }) {
   const location = useLocation()
   const [displayLocation, setDisplayLocation] = useState(location)
   const [transitionPhase, setTransitionPhase] = useState('idle')
@@ -248,7 +269,7 @@ function AnimatedRoutes() {
       <div ref={routeHostRef}>
         <Routes location={displayLocation}>
           <Route path="/" element={
-            <MenuScreen />
+            <MenuScreen initialLoading={initialLoading} menuReady={menuReady} />
           } />
           <Route path="/about" element={
             <Suspense fallback={null}>
@@ -283,5 +304,23 @@ function AnimatedRoutes() {
 }
 
 export default function App() {
-  return <AnimatedRoutes />
+  const [loading, setLoading] = useState(true)
+  const [menuReady, setMenuReady] = useState(false)
+  const handleReadyToReveal = useCallback(() => setMenuReady(true), [])
+  const handleDone = useCallback(() => {
+    setMenuReady(true)
+    setLoading(false)
+  }, [])
+
+  return (
+    <>
+      <AnimatedRoutes initialLoading={loading} menuReady={menuReady} />
+      {loading && (
+        <LoadingScreen
+          onReadyToReveal={handleReadyToReveal}
+          onDone={handleDone}
+        />
+      )}
+    </>
+  )
 }

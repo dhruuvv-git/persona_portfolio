@@ -125,7 +125,7 @@ function PixelReveal() {
 }
 
 /* ─── Main Menu Component ─── */
-export default function P3Menu({ onNavigate, onPrefetch }) {
+export default function P3Menu({ onNavigate, onPrefetch, skipReveal = false, ready = true }) {
   const [active, setActive] = useState(0);
   const [mounted, setMounted] = useState(false);
   const [animKey, setAnimKey] = useState(0);
@@ -136,9 +136,10 @@ export default function P3Menu({ onNavigate, onPrefetch }) {
   };
 
   useEffect(() => {
-    const t = setTimeout(() => setMounted(true), 250);
+    if (!ready) return;
+    const t = setTimeout(() => setMounted(true), skipReveal ? 80 : 250);
     return () => clearTimeout(t);
-  }, []);
+  }, [ready, skipReveal]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -152,7 +153,7 @@ export default function P3Menu({ onNavigate, onPrefetch }) {
 
   return (
     <>
-      <PixelReveal />
+      {!skipReveal && <PixelReveal />}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@900&display=swap');
 
